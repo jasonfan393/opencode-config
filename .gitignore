@@ -1,0 +1,8 @@
+# Per-install secrets and generated state — never commit these.
+service.json
+auth.json
+.env
+.env.*
+*.bak
+node_modules/
+plugins/*/node_modules/
