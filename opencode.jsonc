@@ -12,6 +12,11 @@
       "effect": "deny"
     }
   ],
+  "experimental": {
+    "image_generate": {
+      "model": "openrouter-image/google/gemini-nano-banana-3"
+    }
+  },
   "providers": {
     "openrouter-free": {
       "name": "OpenRouter (Free)",
@@ -68,6 +73,77 @@
           }
         }
       }
+    },
+    "openrouter-image": {
+      "name": "OpenRouter (Image)",
+      "env": ["OPENROUTER_API_KEY"],
+      "package": "@opencode/ai/providers/openrouter",
+      "settings": {
+        "baseURL": "https://openrouter.ai/api/v1",
+        "apiKey": "{env:OPENROUTER_API_KEY}"
+      },
+      "models": {
+        "google/gemini-nano-banana-3": {
+          "name": "Nano Banana 3",
+          "type": "image",
+          "package": "@opencode/ai/providers/openrouter/images",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["image", "text"]
+          },
+          "limit": {
+            "context": 131072,
+            "output": 65536
+          },
+          "cost": {
+            "input": 1.5,
+            "output": 7.5
+          }
+        }
+      }
+    },
+    "nanogpt": {
+      "name": "NanoGPT",
+      "env": ["NANOGPT_API_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://api.nano-gpt.com/api/v1",
+        "apiKey": "{env:NANOGPT_API_KEY}"
+      },
+      "models": {
+        "deepseek/deepseek-v4.1-flash-1214-uncensored:thinking": {
+          "name": "DeepSeek V4.1 Flash 1214 Uncensored (Thinking)",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "toggle": true,
+              "effort": ["minimal", "low", "medium", "high", "xhigh", "max"]
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 256000
+          },
+          "cost": {
+            "input": 0.165,
+            "output": 0.66,
+            "cache": {
+              "read": 0.011,
+              "write": 0.165
+            }
+          }
+        }
+      }
     }
+  },
+  "provider": {
+    "openrouter": {},
+    "google-agy-acp": {},
+    "opencode-go": {},
+    "opencode": {}
   }
 }
