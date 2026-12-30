@@ -3,6 +3,5 @@ service.json
 auth.json
 .env
 .env.*
-*.bak
+*.bak*
 node_modules/
-plugins/*/node_modules/

@@ -1,68 +1,71 @@
 # opencode-config
 
-My portable [OpenCode](https://opencode.ai) V2 configuration: the global
-`opencode.jsonc` + `cli.json`, with plugins vendored as **git submodules**
-under `plugins/`.
+My portable [OpenCode](https://opencode.ai) v2 configuration (`opencode.jsonc` + `cli.json`), with a small `sync.sh` script and `AGENTS.md` so any machine (or agent) can keep `~/.config/opencode/` squared up automatically.
 
-The idea: on a fresh machine, clone this repo straight into the global
-config location and OpenCode picks everything up — no manual copying.
+## Providers configured
 
-## Install (fresh machine)
+- **`openrouter-free`** — curated free OpenRouter models only (`z-ai/glm-5.3:free`, `google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free`), reading `OPENROUTER_API_KEY` via `{env:OPENROUTER_API_KEY}`.
+- Built-in **`openrouter`** is denied via `policies` so the full ~500-model catalog never clutters `/models`.
+- **`local`** — local OpenAI-compatible `llama.cpp` endpoint at `http://127.0.0.1:8090/v1` (`qwen3.5-9b`, `qwen3.6-35b-a3b`).
+
+## Install & sync
 
 Requires OpenCode v2 on `PATH`.
 
+### Option 1: Keep repo anywhere and symlink (recommended)
+
 ```bash
-# If ~/.config/opencode already exists, back it up first (see below).
-git clone --recurse-submodules https://github.com/jasonfan393/opencode-config.git ~/.config/opencode
-opencode --version   # sanity check; start a session and run /models
+git clone https://github.com/jasonfan393/opencode-config.git ~/opencode-config
+~/opencode-config/sync.sh
 ```
 
-If `~/.config/opencode` is not empty, move it aside first, clone, then
-restore only the per-install files listed under “Never committed”:
+`sync.sh` symlinks `opencode.jsonc` and `cli.json` into `~/.config/opencode/` without touching `service.json`, `auth.json`, or `.env*`, and backs up any differing existing config to `*.bak-<timestamp>`. Run `./sync.sh --check` to verify there is no drift.
+
+### Option 2: Clone straight into `~/.config/opencode`
 
 ```bash
 mv ~/.config/opencode ~/.config/opencode.backup-$(date +%Y%m%d%H%M%S)
-git clone --recurse-submodules https://github.com/jasonfan393/opencode-config.git ~/.config/opencode
+git clone https://github.com/jasonfan393/opencode-config.git ~/.config/opencode
 cp -p ~/.config/opencode.backup-*/service.json ~/.config/opencode/service.json 2>/dev/null || true
 cp -p ~/.config/opencode.backup-*/auth.json ~/.config/opencode/auth.json 2>/dev/null || true
+cp -p ~/.config/opencode.backup-*/.env ~/.config/opencode/.env 2>/dev/null || true
+```
+
+## API key setup
+
+Never commit API keys. Store `OPENROUTER_API_KEY` in `~/.config/opencode/.env` (`chmod 600`), source it from your shell profile, and restart OpenCode's background service:
+
+```bash
+read -rsp "OpenRouter API key: " key && echo
+printf 'export OPENROUTER_API_KEY=%q\n' "$key" > ~/.config/opencode/.env
+chmod 600 ~/.config/opencode/.env
+unset key
+grep -q '.config/opencode/.env' ~/.bashrc || echo '[ -f ~/.config/opencode/.env ] && source ~/.config/opencode/.env' >> ~/.bashrc
+source ~/.bashrc
+opencode service restart
 ```
 
 ## Update
 
 ```bash
-git -C ~/.config/opencode pull --ff-only
-git -C ~/.config/opencode submodule update --init --recursive
+git pull --ff-only
+./sync.sh --check
 ```
 
 ## Never committed
 
-These stay per-machine and are gitignored — restore them from your old
-install (above) rather than copying them into the repo:
+These stay per-machine and are gitignored:
 
 - `service.json` — background-service password generated per install
 - `auth.json` — provider/account credentials
-- `.env*`, `*.bak`, `node_modules/`
-
-## Plugins
-
-| Path                            | Repo                                                       |
-| ------------------------------- | ---------------------------------------------------------- |
-| `plugins/opencode-model-router` | https://github.com/jasonfan393/opencode-model-router |
-
-Bump a plugin to its latest commit:
-
-```bash
-git -C ~/.config/opencode/plugins/opencode-model-router pull
-git -C ~/.config/opencode add plugins/opencode-model-router
-git -C ~/.config/opencode commit -m "Bump opencode-model-router"
-```
+- `.env*`, `*.bak*`, `node_modules/`
 
 ## Layout
 
 ```text
-~/.config/opencode/            (this repo when cloned in place)
-├── opencode.jsonc             # global config; plugins entry points at ./plugins/…
-├── cli.json                   # TUI/CLI preferences
-└── plugins/
-    └── opencode-model-router/ # git submodule
+opencode-config/
+├── opencode.jsonc   # global config (symlinked into ~/.config/opencode/)
+├── cli.json         # TUI/CLI preferences (symlinked into ~/.config/opencode/)
+├── sync.sh          # idempotent symlink + drift checker (--check)
+└── AGENTS.md        # reconciliation & validation rules for agents
 ```

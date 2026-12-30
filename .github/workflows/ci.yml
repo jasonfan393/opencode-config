@@ -13,13 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
       - name: Config files parse as JSON
         run: |
           python3 -c "import json; json.load(open('opencode.jsonc')); json.load(open('cli.json')); print('json ok')"
-      - name: Plugin submodules present
-        run: |
-          test -f plugins/opencode-model-router/src/index.ts
-          test -f plugins/opencode-model-router/package.json
-          echo "submodule ok"
+      - name: Sync script syntax check
+        run: bash -n sync.sh
