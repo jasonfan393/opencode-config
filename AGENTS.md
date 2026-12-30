@@ -32,6 +32,8 @@ Per-machine only (gitignored — **never commit these**):
 ## Config conventions
 
 - Keep `opencode.jsonc` and `cli.json` as **strict JSON** (no comments or trailing commas) so CI's `json.load` check passes.
+- Default `model` is `opencode-go/deepseek-v4.1-flash` (requires OpenCode Go login per machine).
+- `@anthonyhaussman/opencode-agy-auth@latest` provides `google-agy-acp` (requires `agy >= 1.5.10` and `opencode auth login google-agy-acp` per machine; `./sync.sh` installs the plugin into OpenCode's cache if missing).
 - Built-in `openrouter` is denied via `policies` because OpenCode v2 has no per-model allowlist and `providers.openrouter.models` merges with the full catalog. Only curated free OpenRouter models live under `providers.openrouter-free`.
 - Keep provider secrets out of `opencode.jsonc` using `{env:VAR_NAME}`.
 - Only **cloud providers** belong in this repo; local LLM providers (e.g., `llama.cpp`, `ollama`) are per-machine and should not be added here.

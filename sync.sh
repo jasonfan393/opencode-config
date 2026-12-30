@@ -9,7 +9,10 @@ LINK_MAP=(
   "cli.json:cli.json"
   "global/AGENTS.md:AGENTS.md"
 )
+REQUIRED_PLUGIN_ID="google-agy"
+REQUIRED_PLUGIN_PKG="@anthonyhaussman/opencode-agy-auth@latest"
 CHECK_ONLY=0
+DRIFT=0
 
 if [[ "${1:-}" == "--check" ]]; then
   CHECK_ONLY=1
@@ -18,8 +21,7 @@ elif [[ $# -gt 0 ]]; then
   exit 2
 fi
 
-validate_json() {
-  python3 - "$REPO_DIR" "${JSON_FILES[@]}" <<'PY'
+python3 - "$REPO_DIR" "${JSON_FILES[@]}" <<'PY'
 import json, os, sys
 repo = sys.argv[1]
 for name in sys.argv[2:]:
@@ -27,9 +29,6 @@ for name in sys.argv[2:]:
         json.load(f)
 print("json ok")
 PY
-}
-
-validate_json
 
 mkdir -p "$TARGET_DIR"
 TARGET_REAL="$(cd "$TARGET_DIR" && pwd -P)"
@@ -38,7 +37,6 @@ if [[ "$REPO_DIR" == "$TARGET_REAL" ]]; then
   echo "warn: repo is cloned directly at $TARGET_REAL; root AGENTS.md is loaded globally instead of global/AGENTS.md"
   echo "warn: recommended layout is cloning elsewhere and running ./sync.sh"
 else
-  status=0
   ts="$(date +%Y%m%d%H%M%S)"
   for entry in "${LINK_MAP[@]}"; do
     rel_src="${entry%%:*}"
@@ -61,7 +59,7 @@ else
       else
         echo "drift: $dst differs from $src"
       fi
-      status=1
+      DRIFT=1
       continue
     fi
     if [[ -e "$dst" || -L "$dst" ]]; then
@@ -76,9 +74,6 @@ else
     ln -sfn "$src" "$dst"
     echo "linked: $dst -> $src"
   done
-  if [[ "$status" -ne 0 ]]; then
-    exit "$status"
-  fi
 fi
 
 if [[ -n "${OPENROUTER_API_KEY:-}" ]]; then
@@ -88,3 +83,34 @@ elif [[ -f "$TARGET_REAL/.env" ]] && grep -qE '^(export[[:space:]]+)?OPENROUTER_
 else
   echo "warn: OPENROUTER_API_KEY not found in shell or $TARGET_REAL/.env"
 fi
+
+if command -v opencode >/dev/null 2>&1; then
+  plugin_out="$(opencode plugin list 2>/dev/null || true)"
+  if echo "$plugin_out" | grep -qE "^${REQUIRED_PLUGIN_ID}[[:space:]]"; then
+    echo "ok: plugin ${REQUIRED_PLUGIN_ID} is installed"
+  elif [[ "$CHECK_ONLY" -eq 1 ]]; then
+    echo "drift: plugin ${REQUIRED_PLUGIN_ID} is not installed (run: opencode plugin add ${REQUIRED_PLUGIN_PKG})"
+    DRIFT=1
+  else
+    echo "installing plugin: ${REQUIRED_PLUGIN_PKG}"
+    opencode plugin add "$REQUIRED_PLUGIN_PKG"
+  fi
+
+  auth_out="$(opencode auth list 2>/dev/null || true)"
+  echo "$auth_out" | grep -q "Antigravity CLI (ACP)" \
+    && echo "ok: auth Antigravity CLI (ACP)" \
+    || echo "todo: run 'opencode auth login google-agy-acp'"
+  echo "$auth_out" | grep -qE "^OpenCode[[:space:]]" \
+    && echo "ok: auth OpenCode (Go)" \
+    || echo "todo: run 'opencode auth login' and connect OpenCode (for opencode-go/deepseek-v4.1-flash)"
+else
+  echo "warn: opencode not found on PATH"
+fi
+
+if command -v agy >/dev/null 2>&1; then
+  echo "ok: agy $(agy --version 2>/dev/null || echo 'unknown') at $(command -v agy)"
+else
+  echo "warn: agy not found on PATH (needed for google-agy-acp; or run: opencode service set env OPENCODE_AGY_PATH /path/to/agy)"
+fi
+
+exit "$DRIFT"

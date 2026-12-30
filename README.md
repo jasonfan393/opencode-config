@@ -1,76 +1,89 @@
 # opencode-config
 
-My portable [OpenCode](https://opencode.ai) v2 configuration (`opencode.jsonc` + `cli.json`), with a small `sync.sh` script and `AGENTS.md` so any machine (or agent) can keep `~/.config/opencode/` squared up automatically.
+Portable [OpenCode](https://opencode.ai) v2 configuration: global config, TUI preferences, cross-project `AGENTS.md`, and a single `sync.sh` script to set up or drift-check any machine.
 
-## Providers configured
+## What's configured
 
-- **`openrouter-free`** — curated free OpenRouter models only (`z-ai/glm-5.3:free`, `google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free`), reading `OPENROUTER_API_KEY` via `{env:OPENROUTER_API_KEY}`.
-- Built-in **`openrouter`** is denied via `policies` so the full ~500-model catalog never clutters `/models`.
+- **Default model:** `opencode-go/deepseek-v4.1-flash`
+- **`openrouter-free`:** curated free OpenRouter models only (`z-ai/glm-5.3:free`, `google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free`), reading `OPENROUTER_API_KEY` via `{env:OPENROUTER_API_KEY}`.
+- **Built-in `openrouter`:** denied via `policies` so the full ~500-model catalog never clutters `/models`.
+- **Plugin `@anthonyhaussman/opencode-agy-auth@latest`:** adds `google-agy-acp` backed by the local Antigravity CLI (`agy >= 1.5.10`); auto-updates on startup and every 24h.
+- **Global rules (`global/AGENTS.md`):** symlinked to `~/.config/opencode/AGENTS.md` (kept separate from this repo's root `AGENTS.md`).
+- **TUI (`cli.json`):** hides the session sidebar.
 
 Only **cloud providers** live in this repo; local LLM endpoints (e.g., `llama.cpp`, `ollama`) are per-machine.
 
-## Install & sync
+## Oneshot setup (new machine)
 
-Requires OpenCode v2 on `PATH`.
+Requires OpenCode v2 (`>= 2.4.0`) on `PATH`, plus `agy >= 1.5.10` if you want `google-agy-acp`.
 
-### Option 1: Keep repo anywhere and symlink (recommended)
+### 1. Clone and sync
 
 ```bash
 git clone https://github.com/jasonfan393/opencode-config.git ~/opencode-config
 ~/opencode-config/sync.sh
 ```
 
-`sync.sh` symlinks `opencode.jsonc`, `cli.json`, and `global/AGENTS.md` into `~/.config/opencode/` (as `opencode.jsonc`, `cli.json`, and `AGENTS.md`) without touching `service.json`, `auth.json`, or `.env*`, and backs up any differing existing file to `*.bak-<timestamp>`. Run `./sync.sh --check` to verify there is no drift.
+`sync.sh` validates JSON, symlinks `opencode.jsonc`, `cli.json`, and `global/AGENTS.md` into `~/.config/opencode/` (backing up any differing existing file to `*.bak-<timestamp>` and leaving `service.json`, `auth.json`, and `.env*` untouched), installs `@anthonyhaussman/opencode-agy-auth@latest` if missing, and prints any remaining per-machine steps.
 
-*(Note: symlinking is preferred over cloning directly into `~/.config/opencode/` so this repo's root `AGENTS.md` isn't loaded globally in place of `global/AGENTS.md`.)*
+*(Symlinking is preferred over cloning straight into `~/.config/opencode/` so this repo's root `AGENTS.md` isn't loaded globally in place of `global/AGENTS.md`.)*
 
-### Option 2: Clone straight into `~/.config/opencode`
+### 2. Connect per-machine secrets & logins
 
-```bash
-mv ~/.config/opencode ~/.config/opencode.backup-$(date +%Y%m%d%H%M%S)
-git clone https://github.com/jasonfan393/opencode-config.git ~/.config/opencode
-cp -p ~/.config/opencode.backup-*/service.json ~/.config/opencode/service.json 2>/dev/null || true
-cp -p ~/.config/opencode.backup-*/auth.json ~/.config/opencode/auth.json 2>/dev/null || true
-cp -p ~/.config/opencode.backup-*/.env ~/.config/opencode/.env 2>/dev/null || true
-```
+1. **OpenRouter API key** (stored in `~/.config/opencode/.env`, `chmod 600`, gitignored):
+   ```bash
+   read -rsp "OpenRouter API key: " key && echo
+   printf 'export OPENROUTER_API_KEY=%q\n' "$key" > ~/.config/opencode/.env
+   chmod 600 ~/.config/opencode/.env
+   unset key
+   grep -q '.config/opencode/.env' ~/.bashrc || echo '[ -f ~/.config/opencode/.env ] && source ~/.config/opencode/.env' >> ~/.bashrc
+   source ~/.bashrc
+   opencode service restart
+   ```
+2. **OpenCode Go** (powers the default model `opencode-go/deepseek-v4.1-flash`):
+   ```bash
+   opencode auth login
+   ```
+   Select **OpenCode** and sign in.
+3. **Antigravity CLI (`google-agy-acp`):**
+   - Confirm `agy --version` is `1.5.10` or newer (if `agy` isn't on the background service's `PATH`, run `opencode service set env OPENCODE_AGY_PATH /path/to/agy`).
+   - Run `opencode auth login google-agy-acp` and choose **Google login** (after `agy login`), **Gemini API key**, or **Vertex AI**.
+   - *(On first use, the plugin installs `opencode-bridge` into `~/.gemini/config/plugins/` and disables `agy`'s built-in `read_file` so file reads go through OpenCode.)*
 
-## API key setup
-
-Never commit API keys. Store `OPENROUTER_API_KEY` in `~/.config/opencode/.env` (`chmod 600`), source it from your shell profile, and restart OpenCode's background service:
-
-```bash
-read -rsp "OpenRouter API key: " key && echo
-printf 'export OPENROUTER_API_KEY=%q\n' "$key" > ~/.config/opencode/.env
-chmod 600 ~/.config/opencode/.env
-unset key
-grep -q '.config/opencode/.env' ~/.bashrc || echo '[ -f ~/.config/opencode/.env ] && source ~/.config/opencode/.env' >> ~/.bashrc
-source ~/.bashrc
-opencode service restart
-```
-
-## Update
+### 3. Verify
 
 ```bash
-git pull --ff-only
-./sync.sh --check
+~/opencode-config/sync.sh --check
+opencode plugin list
+opencode auth list
+opencode models
 ```
+
+## Updating an existing machine
+
+```bash
+git -C ~/opencode-config pull --ff-only
+~/opencode-config/sync.sh
+```
+
+Or open an AI agent inside `~/opencode-config` — it will pick up `AGENTS.md` and walk through reconciliation automatically.
 
 ## Never committed
 
-These stay per-machine and are gitignored:
+Per-machine and gitignored:
 
 - `service.json` — background-service password generated per install
-- `auth.json` — provider/account credentials
+- `auth.json` — stored provider/account credentials
 - `.env*`, `*.bak*`, `node_modules/`
 
 ## Layout
 
 ```text
 opencode-config/
-├── opencode.jsonc   # global config (symlinked into ~/.config/opencode/)
-├── cli.json         # TUI/CLI preferences (symlinked into ~/.config/opencode/)
+├── opencode.jsonc   # global config (symlinked to ~/.config/opencode/opencode.jsonc)
+├── cli.json         # TUI/CLI preferences (symlinked to ~/.config/opencode/cli.json)
 ├── global/
-│   └── AGENTS.md    # global workflow preferences (symlinked to ~/.config/opencode/AGENTS.md)
-├── sync.sh          # idempotent symlink + drift checker (--check)
+│   └── AGENTS.md    # cross-project preferences (symlinked to ~/.config/opencode/AGENTS.md)
+├── sync.sh          # idempotent linker, plugin check/installer, and drift checker (--check)
 └── AGENTS.md        # reconciliation & validation rules for this repo only
 ```
