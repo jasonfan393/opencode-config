@@ -21,5 +21,7 @@ Cross-project workflow preferences applied to every OpenCode session. Project-le
 - By default, never hardcode, commit, or echo API keys, tokens, or credentials. Store secrets in environment variables or gitignored `.env` files (`chmod 600`), and redact secret fields when inspecting config files.
 - This default may be overridden by an explicit direct request from the user.
 
-## Updating These Preferences
-- When the user expresses a lasting cross-project preference or corrects recurring behavior during a session, propose the exact wording and wait for confirmation before editing `~/.config/opencode/AGENTS.md` (which is symlinked to `global/AGENTS.md` in `opencode-config`).
+## Global Config Repo & Updating These Preferences
+- `~/.config/opencode/{opencode.jsonc,cli.json,AGENTS.md}` are symlinked into the portable `opencode-config` repo. Resolve its path via `readlink -f ~/.config/opencode/AGENTS.md` (two directories up from `global/AGENTS.md`), and read that repo's root `AGENTS.md` before making global config, provider, plugin, or preference changes.
+- When the user expresses a lasting cross-project preference or corrects recurring behavior during a session, propose the exact wording and wait for confirmation before editing `~/.config/opencode/AGENTS.md`.
+- Do not commit or push changes to `opencode-config` unless the user explicitly asks.
