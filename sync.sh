@@ -8,9 +8,12 @@ LINK_MAP=(
   "opencode.jsonc:opencode.jsonc"
   "cli.json:cli.json"
   "global/AGENTS.md:AGENTS.md"
+  "global/workflows:workflows"
 )
-REQUIRED_PLUGIN_ID="google-agy"
-REQUIRED_PLUGIN_PKG="@anthonyhaussman/opencode-agy-auth@latest"
+REQUIRED_PLUGINS=(
+  "google-agy:@anthonyhaussman/opencode-agy-auth@latest"
+  "@slkiser/opencode-quota.server:@slkiser/opencode-quota@latest"
+)
 CHECK_ONLY=0
 DRIFT=0
 
@@ -43,8 +46,8 @@ else
     dst_name="${entry#*:}"
     src="$REPO_DIR/$rel_src"
     dst="$TARGET_REAL/$dst_name"
-    if [[ ! -f "$src" ]]; then
-      echo "error: missing repo file $src" >&2
+    if [[ ! -e "$src" ]]; then
+      echo "error: missing repo path $src" >&2
       exit 1
     fi
     if [[ -L "$dst" && "$(readlink -f "$dst" 2>/dev/null || true)" == "$src" ]]; then
@@ -54,7 +57,7 @@ else
     if [[ "$CHECK_ONLY" -eq 1 ]]; then
       if [[ ! -e "$dst" && ! -L "$dst" ]]; then
         echo "drift: $dst is missing"
-      elif cmp -s "$src" "$dst" 2>/dev/null; then
+      elif [[ -f "$src" && -f "$dst" ]] && cmp -s "$src" "$dst" 2>/dev/null; then
         echo "drift: $dst matches content but is not symlinked to $src"
       else
         echo "drift: $dst differs from $src"
@@ -63,7 +66,7 @@ else
       continue
     fi
     if [[ -e "$dst" || -L "$dst" ]]; then
-      if cmp -s "$src" "$dst" 2>/dev/null; then
+      if [[ -f "$src" && -f "$dst" ]] && cmp -s "$src" "$dst" 2>/dev/null; then
         rm -f "$dst"
       else
         bak="$dst.bak-$ts"
@@ -86,15 +89,20 @@ fi
 
 if command -v opencode >/dev/null 2>&1; then
   plugin_out="$(opencode plugin list 2>/dev/null || true)"
-  if echo "$plugin_out" | grep -qE "^${REQUIRED_PLUGIN_ID}[[:space:]]"; then
-    echo "ok: plugin ${REQUIRED_PLUGIN_ID} is installed"
-  elif [[ "$CHECK_ONLY" -eq 1 ]]; then
-    echo "drift: plugin ${REQUIRED_PLUGIN_ID} is not installed (run: opencode plugin add ${REQUIRED_PLUGIN_PKG})"
-    DRIFT=1
-  else
-    echo "installing plugin: ${REQUIRED_PLUGIN_PKG}"
-    opencode plugin add "$REQUIRED_PLUGIN_PKG"
-  fi
+  plugin_ids="$(printf '%s\n' "$plugin_out" | awk 'NR>1 {print $1}')"
+  for entry in "${REQUIRED_PLUGINS[@]}"; do
+    plugin_id="${entry%%:*}"
+    plugin_pkg="${entry#*:}"
+    if printf '%s\n' "$plugin_ids" | grep -qxF "$plugin_id"; then
+      echo "ok: plugin ${plugin_id} is installed"
+    elif [[ "$CHECK_ONLY" -eq 1 ]]; then
+      echo "drift: plugin ${plugin_id} is not installed (run: opencode plugin add ${plugin_pkg})"
+      DRIFT=1
+    else
+      echo "installing plugin: ${plugin_pkg}"
+      opencode plugin add "$plugin_pkg"
+    fi
+  done
 
   auth_out="$(opencode auth list 2>/dev/null || true)"
   echo "$auth_out" | grep -q "Antigravity CLI (ACP)" \

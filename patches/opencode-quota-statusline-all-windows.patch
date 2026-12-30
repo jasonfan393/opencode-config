@@ -1,0 +1,38 @@
+--- a/dist/view/text.js
++++ b/dist/view/text.js
+@@ -375,6 +375,35 @@
+     const picked = pickedFacts(input, group, "usedWord");
+     const percent = picked?.percent;
+     const name = { text: statusName(input, group), role: "statusName", percent };
++    if (layout.bar === "none" && level === "numbers") {
++        const percentRows = group.rows
++            .map((item) => rowFacts(item, group, alwaysOnPlace(input, "number")))
++            .filter((row) => row.percent !== undefined);
++        if (percentRows.length > 0) {
++            const error = errorWords(group, nowMs);
++            const hasMultipleFamilies =
++                percentRows.some((row) => row.id.startsWith("google-agy-acp.gemini.")) &&
++                percentRows.some((row) => row.id.startsWith("google-agy-acp.claude_gpt."));
++            const parts = percentRows.flatMap((row, idx) => {
++                const label = hasMultipleFamilies
++                    ? row.name
++                    : row.name.replace(/^Gem /, "").replace(/^C\/G /, "");
++                return [
++                    ...(idx > 0 ? [{ text: " ", role: "separator" }] : []),
++                    { text: `${label}-${row.value}`, role: "percent", percent: row.percent },
++                ];
++            });
++            return {
++                id: group.providerId,
++                segments: [
++                    name,
++                    { text: " ", role: "separator" },
++                    ...parts,
++                    ...(error ? [{ text: ` ${ERROR_MARK}`, role: "error" }] : []),
++                ],
++            };
++        }
++    }
+     if (!picked || percent === undefined) {
+         const error = errorWords(group, nowMs);
+         if (picked?.id === "openai.reset_credits" && !error) {

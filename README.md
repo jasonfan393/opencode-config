@@ -8,7 +8,9 @@ Portable [OpenCode](https://opencode.ai) v2 configuration: global config, TUI pr
 - **`openrouter-free`:** curated free OpenRouter models only (`z-ai/glm-5.3:free`, `google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free`), reading `OPENROUTER_API_KEY` via `{env:OPENROUTER_API_KEY}`.
 - **Built-in `openrouter`:** denied via `policies` so the full ~500-model catalog never clutters `/models`.
 - **Plugin `@anthonyhaussman/opencode-agy-auth@latest`:** adds `google-agy-acp` backed by the local Antigravity CLI (`agy >= 1.5.10`); auto-updates on startup and every 24h.
+- **Plugin `@slkiser/opencode-quota@latest`:** tracks OpenCode Go and `google-agy-acp` quotas, shown automatically in the TUI footer below the message box (must stay listed *after* `opencode-agy-auth`). Use `/quota` for limits and `/quota_settings` to customize.
 - **Global rules (`global/AGENTS.md`):** symlinked to `~/.config/opencode/AGENTS.md` (kept separate from this repo's root `AGENTS.md`).
+- **Optional playbooks (`global/workflows/`):** symlinked to `~/.config/opencode/workflows/`; never auto-loaded, read only when explicitly requested (includes `multi-agent.md`).
 - **TUI (`cli.json`):** hides the session sidebar.
 
 Only **cloud providers** live in this repo; local LLM endpoints (e.g., `llama.cpp`, `ollama`) are per-machine.
@@ -24,7 +26,7 @@ git clone https://github.com/jasonfan393/opencode-config.git ~/opencode-config
 ~/opencode-config/sync.sh
 ```
 
-`sync.sh` validates JSON, symlinks `opencode.jsonc`, `cli.json`, and `global/AGENTS.md` into `~/.config/opencode/` (backing up any differing existing file to `*.bak-<timestamp>` and leaving `service.json`, `auth.json`, and `.env*` untouched), installs `@anthonyhaussman/opencode-agy-auth@latest` if missing, and prints any remaining per-machine steps.
+`sync.sh` validates JSON, symlinks `opencode.jsonc`, `cli.json`, `global/AGENTS.md`, and `global/workflows` into `~/.config/opencode/` (backing up any differing existing path to `*.bak-<timestamp>` and leaving `service.json`, `auth.json`, and `.env*` untouched), installs the required plugins if missing, and prints any remaining per-machine steps.
 
 *(Symlinking is preferred over cloning straight into `~/.config/opencode/` so this repo's root `AGENTS.md` isn't loaded globally in place of `global/AGENTS.md`.)*
 
@@ -83,7 +85,8 @@ opencode-config/
 ├── opencode.jsonc   # global config (symlinked to ~/.config/opencode/opencode.jsonc)
 ├── cli.json         # TUI/CLI preferences (symlinked to ~/.config/opencode/cli.json)
 ├── global/
-│   └── AGENTS.md    # cross-project preferences (symlinked to ~/.config/opencode/AGENTS.md)
+│   ├── AGENTS.md    # cross-project preferences (symlinked to ~/.config/opencode/AGENTS.md)
+│   └── workflows/   # on-demand playbooks (symlinked to ~/.config/opencode/workflows/)
 ├── sync.sh          # idempotent linker, plugin check/installer, and drift checker (--check)
 └── AGENTS.md        # reconciliation & validation rules for this repo only
 ```
