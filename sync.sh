@@ -3,7 +3,12 @@ set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 TARGET_DIR="${OPENCODE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode}"
-MANAGED_FILES=("opencode.jsonc" "cli.json")
+JSON_FILES=("opencode.jsonc" "cli.json")
+LINK_MAP=(
+  "opencode.jsonc:opencode.jsonc"
+  "cli.json:cli.json"
+  "global/AGENTS.md:AGENTS.md"
+)
 CHECK_ONLY=0
 
 if [[ "${1:-}" == "--check" ]]; then
@@ -14,7 +19,7 @@ elif [[ $# -gt 0 ]]; then
 fi
 
 validate_json() {
-  python3 - "$REPO_DIR" "${MANAGED_FILES[@]}" <<'PY'
+  python3 - "$REPO_DIR" "${JSON_FILES[@]}" <<'PY'
 import json, os, sys
 repo = sys.argv[1]
 for name in sys.argv[2:]:
@@ -30,13 +35,20 @@ mkdir -p "$TARGET_DIR"
 TARGET_REAL="$(cd "$TARGET_DIR" && pwd -P)"
 
 if [[ "$REPO_DIR" == "$TARGET_REAL" ]]; then
-  echo "ok: repo is already cloned directly at $TARGET_REAL"
+  echo "warn: repo is cloned directly at $TARGET_REAL; root AGENTS.md is loaded globally instead of global/AGENTS.md"
+  echo "warn: recommended layout is cloning elsewhere and running ./sync.sh"
 else
   status=0
   ts="$(date +%Y%m%d%H%M%S)"
-  for name in "${MANAGED_FILES[@]}"; do
-    src="$REPO_DIR/$name"
-    dst="$TARGET_REAL/$name"
+  for entry in "${LINK_MAP[@]}"; do
+    rel_src="${entry%%:*}"
+    dst_name="${entry#*:}"
+    src="$REPO_DIR/$rel_src"
+    dst="$TARGET_REAL/$dst_name"
+    if [[ ! -f "$src" ]]; then
+      echo "error: missing repo file $src" >&2
+      exit 1
+    fi
     if [[ -L "$dst" && "$(readlink -f "$dst" 2>/dev/null || true)" == "$src" ]]; then
       echo "ok: $dst -> $src"
       continue

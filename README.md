@@ -6,7 +6,8 @@ My portable [OpenCode](https://opencode.ai) v2 configuration (`opencode.jsonc` +
 
 - **`openrouter-free`** — curated free OpenRouter models only (`z-ai/glm-5.3:free`, `google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free`), reading `OPENROUTER_API_KEY` via `{env:OPENROUTER_API_KEY}`.
 - Built-in **`openrouter`** is denied via `policies` so the full ~500-model catalog never clutters `/models`.
-- **`local`** — local OpenAI-compatible `llama.cpp` endpoint at `http://127.0.0.1:8090/v1` (`qwen3.5-9b`, `qwen3.6-35b-a3b`).
+
+Only **cloud providers** live in this repo; local LLM endpoints (e.g., `llama.cpp`, `ollama`) are per-machine.
 
 ## Install & sync
 
@@ -19,7 +20,9 @@ git clone https://github.com/jasonfan393/opencode-config.git ~/opencode-config
 ~/opencode-config/sync.sh
 ```
 
-`sync.sh` symlinks `opencode.jsonc` and `cli.json` into `~/.config/opencode/` without touching `service.json`, `auth.json`, or `.env*`, and backs up any differing existing config to `*.bak-<timestamp>`. Run `./sync.sh --check` to verify there is no drift.
+`sync.sh` symlinks `opencode.jsonc`, `cli.json`, and `global/AGENTS.md` into `~/.config/opencode/` (as `opencode.jsonc`, `cli.json`, and `AGENTS.md`) without touching `service.json`, `auth.json`, or `.env*`, and backs up any differing existing file to `*.bak-<timestamp>`. Run `./sync.sh --check` to verify there is no drift.
+
+*(Note: symlinking is preferred over cloning directly into `~/.config/opencode/` so this repo's root `AGENTS.md` isn't loaded globally in place of `global/AGENTS.md`.)*
 
 ### Option 2: Clone straight into `~/.config/opencode`
 
@@ -66,6 +69,8 @@ These stay per-machine and are gitignored:
 opencode-config/
 ├── opencode.jsonc   # global config (symlinked into ~/.config/opencode/)
 ├── cli.json         # TUI/CLI preferences (symlinked into ~/.config/opencode/)
+├── global/
+│   └── AGENTS.md    # global workflow preferences (symlinked to ~/.config/opencode/AGENTS.md)
 ├── sync.sh          # idempotent symlink + drift checker (--check)
-└── AGENTS.md        # reconciliation & validation rules for agents
+└── AGENTS.md        # reconciliation & validation rules for this repo only
 ```

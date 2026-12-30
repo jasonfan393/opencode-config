@@ -7,6 +7,7 @@ Instructions for any AI agent reconciling or updating this portable OpenCode con
 Tracked in this repo (shared across machines):
 - `opencode.jsonc` — global OpenCode v2 config (providers, policies, default model)
 - `cli.json` — TUI/CLI preferences
+- `global/AGENTS.md` — global cross-project OpenCode instructions (symlinked to `~/.config/opencode/AGENTS.md`, kept separate from this repo's root `AGENTS.md`)
 - `sync.sh` — idempotent linker/drift checker for `~/.config/opencode`
 
 Per-machine only (gitignored — **never commit these**):
@@ -17,10 +18,10 @@ Per-machine only (gitignored — **never commit these**):
 
 ## Reconciling local config with this repo
 
-1. Run `./sync.sh --check` to see whether `~/.config/opencode/{opencode.jsonc,cli.json}` match and are linked to this repo.
+1. Run `./sync.sh --check` to see whether `~/.config/opencode/{opencode.jsonc,cli.json,AGENTS.md}` match and are linked to this repo.
 2. If local files contain unmerged changes, inspect them with secret fields (`apiKey`, tokens, `headers`) **redacted**. Never copy hardcoded API keys into the repo — replace them with `{env:VAR_NAME}` and store the actual value in `~/.config/opencode/.env` (`chmod 600`).
 3. Ask the user before dropping/adding providers or changing the default `model` when local and repo diverge.
-4. Once reconciled in this repo, run `./sync.sh` to symlink `opencode.jsonc` and `cli.json` into `~/.config/opencode/` (it preserves `service.json`, `auth.json`, and `.env*`, and backs up any differing non-symlinked file to `*.bak-<timestamp>`).
+4. Once reconciled in this repo, run `./sync.sh` to symlink `opencode.jsonc`, `cli.json`, and `global/AGENTS.md` into `~/.config/opencode/` (it preserves `service.json`, `auth.json`, and `.env*`, and backs up any differing non-symlinked file to `*.bak-<timestamp>`).
 5. Validate before finishing:
    - `python3 -c "import json; json.load(open('opencode.jsonc')); json.load(open('cli.json'))"`
    - `bash -n sync.sh`
@@ -33,4 +34,5 @@ Per-machine only (gitignored — **never commit these**):
 - Keep `opencode.jsonc` and `cli.json` as **strict JSON** (no comments or trailing commas) so CI's `json.load` check passes.
 - Built-in `openrouter` is denied via `policies` because OpenCode v2 has no per-model allowlist and `providers.openrouter.models` merges with the full catalog. Only curated free OpenRouter models live under `providers.openrouter-free`.
 - Keep provider secrets out of `opencode.jsonc` using `{env:VAR_NAME}`.
+- Only **cloud providers** belong in this repo; local LLM providers (e.g., `llama.cpp`, `ollama`) are per-machine and should not be added here.
 - Never commit or push unless the user asks.

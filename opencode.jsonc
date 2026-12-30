@@ -11,9 +11,7 @@
   "providers": {
     "openrouter-free": {
       "name": "OpenRouter (Free)",
-      "env": [
-        "OPENROUTER_API_KEY"
-      ],
+      "env": ["OPENROUTER_API_KEY"],
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
         "baseURL": "https://openrouter.ai/api/v1",
@@ -24,12 +22,8 @@
           "name": "GLM 5.3 (free)",
           "capabilities": {
             "tools": true,
-            "input": [
-              "text"
-            ],
-            "output": [
-              "text"
-            ],
+            "input": ["text"],
+            "output": ["text"],
             "reasoning": {
               "supported": true
             }
@@ -43,14 +37,8 @@
           "name": "Gemma 4 31B (free)",
           "capabilities": {
             "tools": true,
-            "input": [
-              "text",
-              "image",
-              "video"
-            ],
-            "output": [
-              "text"
-            ],
+            "input": ["text", "image", "video"],
+            "output": ["text"],
             "reasoning": {
               "supported": true
             }
@@ -64,14 +52,8 @@
           "name": "Gemma 4 26B A4B (free)",
           "capabilities": {
             "tools": true,
-            "input": [
-              "text",
-              "image",
-              "video"
-            ],
-            "output": [
-              "text"
-            ],
+            "input": ["text", "image", "video"],
+            "output": ["text"],
             "reasoning": {
               "supported": true
             }
@@ -79,59 +61,6 @@
           "limit": {
             "context": 262144,
             "output": 32768
-          }
-        }
-      }
-    },
-    "local": {
-      "name": "Local (llama.cpp)",
-      "package": "@opencode/ai/providers/openai-compatible",
-      "compatibility": {
-        "reasoningField": "reasoning_content"
-      },
-      "settings": {
-        "baseURL": "http://127.0.0.1:8090/v1",
-        "apiKey": "none",
-        "headerTimeout": 600000,
-        "chunkTimeout": 600000
-      },
-      "models": {
-        "qwen3.5-9b": {
-          "name": "Qwen3.5 9B (local)",
-          "capabilities": {
-            "tools": true,
-            "input": [
-              "text"
-            ],
-            "output": [
-              "text"
-            ],
-            "reasoning": {
-              "supported": true
-            }
-          },
-          "limit": {
-            "context": 65536,
-            "output": 16384
-          }
-        },
-        "qwen3.6-35b-a3b": {
-          "name": "Qwen3.6 35B-A3B (local)",
-          "capabilities": {
-            "tools": true,
-            "input": [
-              "text"
-            ],
-            "output": [
-              "text"
-            ],
-            "reasoning": {
-              "supported": true
-            }
-          },
-          "limit": {
-            "context": 65536,
-            "output": 16384
           }
         }
       }
