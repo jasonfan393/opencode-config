@@ -10,6 +10,9 @@ Cross-project workflow preferences applied to every OpenCode session. Project-le
 - Keep edits minimal and strictly scoped to the task. Do not refactor unrelated code, clean up untouched files, or add unrequested features or abstractions.
 - Ask when requirements are genuinely ambiguous or before destructive/irreversible actions; otherwise proceed with sensible defaults.
 
+## Execution
+- Run long-running commands, servers, and independent tasks/subagents in the background by default (when supported by tooling) rather than blocking the session.
+
 ## Verification
 - Run relevant tests, builds, or checks before claiming a task is done.
 - Clearly note anything that was not run or could not be verified.
